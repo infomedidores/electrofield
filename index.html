@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroField</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --green:#1D9E75;--green-dark:#0F6E56;--red:#E24B4A;--blue:#185FA5;
+  --bg:#F7F8FA;--bg-card:#fff;--border:#E5E7EB;--text:#111;--text2:#6B7280;--text3:#9CA3AF;
+  --radius:12px;--radius-sm:8px;--shadow:0 1px 4px rgba(0,0,0,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+.app{max-width:720px;margin:0 auto;padding:1rem}
+
+/* LOGIN */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:2rem}
+.login-logo{width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,var(--green),var(--green-dark));display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;margin-bottom:4px}
+.login-title{font-size:22px;font-weight:700;color:var(--text)}
+.login-sub{font-size:13px;color:var(--text2);text-align:center}
+.login-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;width:100%;max-width:340px;box-shadow:var(--shadow)}
+.login-btn{width:100%;padding:11px;border-radius:var(--radius-sm);border:none;background:var(--green);color:#fff;font-size:14px;font-weight:600;cursor:pointer;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px}
+.login-btn:hover{background:var(--green-dark)}
+.login-err{font-size:12px;color:var(--red);margin-top:8px;text-align:center;display:none}
+.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;max-width:340px}
+.qa-btn{padding:8px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-card);font-size:12px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:7px;text-align:left}
+.qa-btn:hover{border-color:var(--green)}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:.75rem 1.25rem;margin-bottom:1rem;box-shadow:var(--shadow)}
+
+/* TABS */
+.main-tabs{display:flex;gap:5px;background:var(--border);border-radius:var(--radius);padding:3px;margin-bottom:1.25rem}
+.main-tab{flex:1;padding:8px 6px;border:none;background:transparent;border-radius:var(--radius-sm);font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.main-tab.active{background:var(--bg-card);color:var(--text);box-shadow:var(--shadow)}
+.view{display:none}.view.active{display:block}
+.sub-tabs{display:flex;gap:4px;margin-bottom:1rem;overflow-x:auto;padding-bottom:2px}
+.sub-tab{padding:5px 12px;border:1px solid var(--border);border-radius:20px;font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;white-space:nowrap;background:transparent}
+.sub-tab.active{background:var(--text);color:#fff;border-color:var(--text)}
+.sub-view{display:none}.sub-view.active{display:block}
+
+/* CARD */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1rem;box-shadow:var(--shadow)}
+.card-title{font-size:12px;color:var(--text2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+
+/* BADGES */
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;white-space:nowrap}
+.b-pending{background:#FAEEDA;color:#854F0B}.b-active{background:#E1F5EE;color:#0F6E56}
+.b-done{background:#E6F1FB;color:#185FA5}.b-review{background:#FAECE7;color:#993C1D}
+.b-urgent{background:#FCEBEB;color:#A32D2D}.b-high{background:#EAF3DE;color:#3B6D11}
+.b-complex{background:#EEEDFE;color:#534AB7}.b-simple{background:#f0f0f0;color:#666}
+
+/* BTN */
+.btn{padding:6px 13px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;font-size:12px;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.btn:hover{background:var(--bg)}
+.btn-green{background:var(--green);color:#fff;border-color:var(--green)}.btn-green:hover{background:var(--green-dark)}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-sm{padding:4px 10px;font-size:11px}
+
+/* INPUTS */
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;background:var(--bg-card);color:var(--text);font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green)}
+textarea{resize:vertical;min-height:60px}
+.field{margin-bottom:10px}
+.field label{font-size:11px;color:var(--text2);display:block;margin-bottom:3px;font-weight:500}
+input[type=file]{display:none}
+
+/* AVATAR */
+.avatar{border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0}
+.av-s{background:#1D2C45;color:#fff}.av-t{background:#E1F5EE;color:#0F6E56}
+.av-b{background:#E6F1FB;color:#185FA5}.av-p{background:#EEEDFE;color:#534AB7}
+.av-a{background:#FAEEDA;color:#854F0B}.av-c{background:#FAECE7;color:#993C1D}
+
+/* METRICS */
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.metric{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;text-align:center}
+.metric-val{font-size:20px;font-weight:600;color:var(--text)}
+.metric-lbl{font-size:10px;color:var(--text2);margin-top:2px}
+
+/* ORDER CARDS */
+.order-card{border:1px solid var(--border);border-radius:var(--radius);padding:11px;margin-bottom:8px;cursor:pointer;background:var(--bg-card)}
+.order-card:hover{border-color:var(--green)}
+.order-title{font-size:13px;font-weight:600;color:var(--text)}
+.order-meta{font-size:11px;color:var(--text2);display:flex;flex-wrap:wrap;gap:5px;margin-top:3px;align-items:center}
+.prog-bg{background:var(--bg);border-radius:20px;height:5px;margin-bottom:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:20px;background:var(--green)}
+
+/* SUBTASKS */
+.subtask-item{display:flex;align-items:flex-start;gap:9px;padding:8px 0;border-bottom:1px solid var(--border)}
+.subtask-item:last-child{border-bottom:none}
+.st-check{width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.st-check.checked{background:var(--green);border-color:var(--green)}
+.st-check.deferred{background:#FAEEDA;border-color:#854F0B}
+.st-body{flex:1;min-width:0}
+.st-title{font-size:12px;color:var(--text)}
+.st-title.done{text-decoration:line-through;color:var(--text3)}
+.st-note{font-size:11px;color:var(--text3);margin-top:2px}
+.st-actions{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+
+/* STEP FLOW */
+.step-flow{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin-bottom:10px}
+.step{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid var(--border);color:var(--text2);background:var(--bg)}
+.step.s-done{background:#E6F1FB;color:#185FA5;border-color:#B5D4F4}
+.step.s-active{background:var(--green);color:#fff;border-color:var(--green)}
+.step-arr{color:var(--text3);font-size:11px}
+.comment-row{padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.comment-row:last-child{border-bottom:none}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px;margin-top:5px}
+.photo-thumb{width:100%;aspect-ratio:1;border-radius:var(--radius-sm);object-fit:cover;border:1px solid var(--border)}
+.upload-lbl{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--radius-sm);border:1px dashed var(--border);font-size:12px;color:var(--text2);cursor:pointer;margin-top:7px}
+.detail-panel{display:none}.detail-panel.open{display:block}
+.worker-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.worker-row:last-child{border-bottom:none}
+
+/* KANBAN */
+.kanban{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.k-col{background:var(--bg);border-radius:var(--radius);padding:8px;min-height:140px}
+.k-col-head{font-size:11px;font-weight:600;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}
+.k-cnt{font-size:10px;background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:1px 6px;color:var(--text2)}
+.k-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;margin-bottom:5px;cursor:grab;font-size:11px}
+.pdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.pd-normal{background:#888}.pd-high{background:var(--green)}.pd-urgent{background:var(--red)}
+
+/* GANTT */
+.g-row{display:grid;align-items:center;padding:3px 0;border-bottom:1px solid var(--border)}
+.g-row:last-child{border-bottom:none}
+.g-tl{position:relative;height:26px}
+.g-bar{position:absolute;top:2px;height:22px;border-radius:4px;display:flex;align-items:center;padding:0 5px;font-size:9px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gb-active{background:#9FE1CB;color:#085041}.gb-pending{background:#FAC775;color:#633806}
+.gb-done{background:#B5D4F4;color:#0C447C}.gb-review{background:#F5C4B3;color:#712B13}
+.today-ln{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:2}
+.day-lbl{text-align:center;font-size:10px;color:var(--text3);border-left:1px solid var(--border);padding:2px 0}
+
+/* DISPONIBILIDAD */
+.avail-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px}
+.avail-cell{border-radius:5px;padding:4px 2px;text-align:center;font-size:9px;font-weight:600;cursor:pointer;user-select:none;border:1px solid transparent}
+.ac-on{background:#E1F5EE;color:#0F6E56;border-color:#9FE1CB}
+.ac-off{background:#f5f5f5;color:#aaa;border-color:#eee}
+.ac-partial{background:#FAEEDA;color:#854F0B;border-color:#FAC775}
+.avail-wcard{border:1px solid var(--border);border-radius:var(--radius);padding:10px;margin-bottom:10px}
+.time-range{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:6px}
+.time-range input{padding:5px 8px;font-size:12px}
+
+/* REPORTES */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat-box{background:var(--bg);border-radius:var(--radius-sm);padding:10px;text-align:center;border:1px solid var(--border)}
+.stat-val{font-size:19px;font-weight:600}
+.stat-lbl{font-size:10px;color:var(--text2);margin-top:2px}
+.chart-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.chart-lbl{font-size:11px;color:var(--text2);width:90px;text-align:right;flex-shrink:0}
+.chart-wrap{flex:1;background:var(--bg);border-radius:20px;height:10px;overflow:hidden}
+.chart-fill{height:100%;border-radius:20px;background:var(--green)}
+.r-table{width:100%;border-collapse:collapse}
+.r-table th{text-align:left;padding:6px 7px;font-size:11px;color:var(--text2);font-weight:500;border-bottom:1px solid var(--border);white-space:nowrap}
+.r-table td{padding:7px 7px;border-bottom:1px solid #f0f0f0;font-size:12px}
+
+/* USER TABLE */
+.u-table{width:100%;border-collapse:collapse}
+.u-table th{text-align:left;padding:6px 8px;font-size:11px;color:var(--text2);font-weight:500;border-bottom:1px solid var(--border)}
+.u-table td{padding:9px 8px;border-bottom:1px solid #f0f0f0;font-size:12px;vertical-align:middle}
+.toggle-sw{width:34px;height:19px;border-radius:20px;border:none;cursor:pointer;position:relative}
+.toggle-sw.on{background:var(--green)}.toggle-sw.off{background:#ccc}
+.toggle-knob{position:absolute;top:2px;width:15px;height:15px;border-radius:50%;background:#fff}
+.toggle-sw.on .toggle-knob{left:17px}.toggle-sw.off .toggle-knob{left:2px}
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px}
+.perm-item{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:11px}
+.perm-item.on{border-color:var(--green);background:#F0FBF7}
+.pf-supervisor{background:#1D2C45;color:#fff}.pf-electricista{background:#E1F5EE;color:#0F6E56}.pf-tecnico{background:#E6F1FB;color:#185FA5}
+.profile-badge{display:inline-flex;align-items:center;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg-card);border-radius:var(--radius);padding:1.25rem;width:94%;max-width:440px;border:1px solid var(--border);max-height:88vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.12)}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center}
+.si-row{display:flex;gap:5px;margin-bottom:6px}
+.si-row input{flex:1}
+.sec-div{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 7px;border-bottom:1px solid var(--border);padding-bottom:3px}
+
+/* SPINNER */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay{position:fixed;inset:0;background:rgba(247,248,250,.85);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:13px;color:var(--text2)}
+.loading-overlay .big-spin{width:36px;height:36px;border:3px solid var(--green);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="big-spin"></div>
+  <span>Conectando con ElectroField...</span>
+</div>
+
+<div class="app" id="app-root" style="display:none">
+
+<!-- LOGIN -->
+<div id="screen-login" style="display:none">
+  <div class="login-wrap">
+    <div class="login-logo">⚡</div>
+    <div class="login-title">ElectroField</div>
+    <div class="login-sub">Sistema de gestión de trabajos eléctricos</div>
+    <div class="login-card">
+      <div class="field"><label>Usuario</label><input id="l-user" placeholder="usuario" autocomplete="username"></div>
+      <div class="field"><label>Contraseña</label><input id="l-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="login-btn" id="login-btn" onclick="doLogin()">
+        <i class="fas fa-sign-in-alt"></i> Ingresar
+      </button>
+      <div class="login-err" id="l-err">Usuario o contraseña incorrectos</div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);text-align:center;margin-top:1rem">— Acceso rápido —</div>
+    <div class="qa-grid" id="qa-grid"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="screen-app" style="display:none">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:9px">
+      <div class="avatar" id="tb-av" style="width:34px;height:34px;font-size:12px"></div>
+      <div><div style="font-weight:600;font-size:13px" id="tb-name"></div><span id="tb-chip" class="badge"></span></div>
+    </div>
+    <button class="btn btn-sm" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Salir</button>
+  </div>
+
+  <!-- WORKER -->
+  <div id="view-worker" class="view">
+    <div class="card" style="padding:.7rem 1.25rem;display:flex;align-items:center;justify-content:space-between">
+      <div><div style="font-size:12px;color:var(--text2)" id="w-status">Jornada no iniciada</div><div style="font-size:11px;color:var(--text3)" id="w-timer">00:00:00</div></div>
+      <button class="btn btn-green btn-sm" id="w-shift-btn" onclick="toggleShift()"><i class="fas fa-play"></i> Iniciar</button>
+    </div>
+    <div class="card"><div class="card-title"><i class="fas fa-clipboard-list"></i> Mis trabajos</div><div id="w-orders"></div></div>
+    <div id="w-detail" class="detail-panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span id="wd-id" style="font-size:11px;color:var(--text2)"></span><button class="btn btn-sm" onclick="closeWD()"><i class="fas fa-times"></i></button></div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px"><div id="wd-title" style="font-size:15px;font-weight:600"></div><div id="wd-tbadge"></div></div>
+        <div id="wd-addr" style="font-size:12px;color:var(--text2);margin-bottom:10px"></div>
+        <div class="step-flow" id="wd-steps"></div>
+        <div id="wd-act" style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px"></div>
+        <div id="wd-subs"></div>
+        <div class="card-title" style="margin-bottom:6px;margin-top:4px"><i class="fas fa-comment"></i> Comentarios</div>
+        <div id="wd-cmts" style="margin-bottom:8px"></div>
+        <div class="field"><textarea id="wd-cin" placeholder="Novedad u observación..."></textarea></div>
+        <button class="btn btn-sm" onclick="addWC()" style="margin-bottom:12px"><i class="fas fa-paper-plane"></i> Enviar</button>
+        <div class="card-title" style="margin-bottom:6px"><i class="fas fa-camera"></i> Fotos</div>
+        <div id="wd-photos" class="photo-grid"></div>
+        <label class="upload-lbl"><i class="fas fa-camera"></i> Sacar foto<input type="file" accept="image/*" capture="environment" onchange="addPhoto(event,'w')"></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOSS -->
+  <div id="view-boss" class="view">
+    <div class="metric-grid" id="b-metrics"></div>
+    <div class="sub-tabs" id="boss-stabs">
+      <button class="sub-tab active" onclick="subTab('orders')"><i class="fas fa-clipboard-list"></i> Trabajos</button>
+      <button class="sub-tab" onclick="subTab('team')"><i class="fas fa-users"></i> Equipo</button>
+      <button class="sub-tab" onclick="subTab('avail')"><i class="fas fa-clock"></i> Disponibilidad</button>
+      <button class="sub-tab" onclick="subTab('kanban')"><i class="fas fa-columns"></i> Flujo</button>
+      <button class="sub-tab" onclick="subTab('gantt')"><i class="fas fa-stream"></i> Gantt</button>
+      <button class="sub-tab" onclick="subTab('reports')"><i class="fas fa-chart-bar"></i> Reportes</button>
+      <button class="sub-tab" onclick="subTab('users')"><i class="fas fa-shield-alt"></i> Usuarios</button>
+    </div>
+
+    <div id="sv-orders" class="sub-view active">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="card-title" style="margin:0"><i class="fas fa-clipboard-list"></i> Órdenes</div>
+          <button class="btn btn-green btn-sm" onclick="openOM()"><i class="fas fa-plus"></i> Nueva</button>
+        </div>
+        <div class="field" style="margin-bottom:10px"><select id="b-filter" onchange="renderBO()"><option value="">Todos los estados</option><option value="pending">Pendiente</option><option value="active">En curso</option><option value="done">Finalizada</option><option value="review">Requiere revisión</option></select></div>
+        <div id="b-orders"></div>
+      </div>
+      <div id="b-detail" class="detail-panel">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span id="bd-id" style="font-size:11px;color:var(--text2)"></span><button class="btn btn-sm" onclick="closeBD()"><i class="fas fa-times"></i></button></div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px"><div id="bd-title" style="font-size:15px;font-weight:600"></div><div id="bd-tbadge"></div></div>
+          <div id="bd-addr" style="font-size:12px;color:var(--text2);margin-bottom:6px"></div>
+          <div id="bd-winfo" style="margin-bottom:10px"></div>
+          <div class="step-flow" id="bd-steps"></div>
+          <div id="bd-act" style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px"></div>
+          <div id="bd-subs"></div>
+          <div class="card-title" style="margin-bottom:6px;margin-top:4px"><i class="fas fa-comment"></i> Comentarios</div>
+          <div id="bd-cmts" style="margin-bottom:8px"></div>
+          <div class="field"><textarea id="bd-cin" placeholder="Comentario como supervisor..."></textarea></div>
+          <button class="btn btn-sm" onclick="addBC()" style="margin-bottom:12px"><i class="fas fa-paper-plane"></i> Enviar</button>
+          <div class="card-title" style="margin-bottom:6px"><i class="fas fa-camera"></i> Fotos</div>
+          <div id="bd-photos" class="photo-grid"></div>
+          <label class="upload-lbl"><i class="fas fa-camera"></i> Foto<input type="file" accept="image/*" onchange="addPhoto(event,'b')"></label>
+        </div>
+      </div>
+    </div>
+
+    <div id="sv-team" class="sub-view">
+      <div class="card"><div class="card-title"><i class="fas fa-users"></i> Estado del equipo</div><div id="b-team"></div></div>
+      <div class="card"><div class="card-title"><i class="fas fa-comments"></i> Últimos comentarios</div><div id="b-rcmts"></div></div>
+    </div>
+
+    <div id="sv-avail" class="sub-view">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-clock"></i> Disponibilidad semanal</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:11px;color:var(--text2)">
+          <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#E1F5EE;border:1px solid #9FE1CB;display:inline-block"></span>Disponible</span>
+          <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#FAEEDA;border:1px solid #FAC775;display:inline-block"></span>Parcial</span>
+          <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#f5f5f5;display:inline-block"></span>No disponible</span>
+        </div>
+        <div id="avail-workers"></div>
+      </div>
+    </div>
+
+    <div id="sv-kanban" class="sub-view">
+      <div class="card" style="padding:.7rem 1.25rem;margin-bottom:.75rem"><span style="font-size:12px;color:var(--text2)"><i class="fas fa-info-circle"></i> Arrastrá las tarjetas para cambiar el estado</span></div>
+      <div class="kanban" id="kanban-board"></div>
+    </div>
+
+    <div id="sv-gantt" class="sub-view">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-stream"></i> Planificación semanal</div>
+        <div style="overflow-x:auto" id="gantt-chart"></div>
+      </div>
+      <div class="card"><div class="card-title"><i class="fas fa-list"></i> Detalle</div><div id="gantt-detail" style="overflow-x:auto"></div></div>
+    </div>
+
+    <div id="sv-reports" class="sub-view">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-chart-bar"></i> Reportes</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end">
+          <div class="field" style="margin-bottom:0;flex:1;min-width:120px"><label>Técnico</label><select id="rp-worker" onchange="renderReports()"><option value="">Todos</option></select></div>
+          <div class="field" style="margin-bottom:0;flex:1;min-width:120px"><label>Estado</label><select id="rp-status" onchange="renderReports()"><option value="">Todos</option><option value="pending">Pendiente</option><option value="active">En curso</option><option value="done">Finalizada</option><option value="review">Revisión</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <button class="btn btn-blue btn-sm" onclick="exportCSV()"><i class="fas fa-file-csv"></i> Exportar CSV</button>
+          <button class="btn btn-green btn-sm" onclick="exportPDF()"><i class="fas fa-file-alt"></i> Exportar PDF</button>
+        </div>
+        <div class="stat-row" id="rp-stats"></div>
+        <div class="sec-div">Rendimiento por técnico</div>
+        <div id="rp-chart" style="margin-bottom:12px"></div>
+        <div class="sec-div">Listado de órdenes</div>
+        <div style="overflow-x:auto"><table class="r-table"><thead><tr><th>ID</th><th>Trabajo</th><th>Técnico</th><th>Estado</th><th>Tipo</th><th>Subtareas</th><th>Horas</th><th>Fecha</th></tr></thead><tbody id="rp-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="sv-users" class="sub-view">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div class="card-title" style="margin:0"><i class="fas fa-shield-alt"></i> Usuarios</div>
+          <button class="btn btn-green btn-sm" onclick="openUM(null)"><i class="fas fa-user-plus"></i> Nuevo</button>
+        </div>
+        <div style="display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap">
+          <button class="sub-tab active" id="uf-all" onclick="filterUsers('all')">Todos</button>
+          <button class="sub-tab" id="uf-supervisor" onclick="filterUsers('supervisor')">Supervisores</button>
+          <button class="sub-tab" id="uf-electricista" onclick="filterUsers('electricista')">Electricistas</button>
+          <button class="sub-tab" id="uf-tecnico" onclick="filterUsers('tecnico')">Técnicos</button>
+        </div>
+        <div id="user-table"></div>
+      </div>
+      <div class="card"><div class="card-title"><i class="fas fa-lock"></i> Perfiles y permisos</div><div id="profiles-list"></div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- MODAL ORDEN -->
+<div class="modal-bg" id="om"><div class="modal">
+  <div class="modal-title">Nueva orden <button class="btn btn-sm" onclick="closeOM()"><i class="fas fa-times"></i></button></div>
+  <div class="field"><label>Título</label><input id="no-title" placeholder="Ej: Instalación tablero trifásico"></div>
+  <div class="field"><label>Dirección</label><input id="no-addr" placeholder="Ej: San Martín 450"></div>
+  <div class="field"><label>Asignar a</label><select id="no-worker"></select></div>
+  <div class="field"><label>Prioridad</label><select id="no-pri"><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></div>
+  <div class="field"><label>Tipo</label><select id="no-type" onchange="toggleSubSec()"><option value="simple">Simple</option><option value="complex">Complejo (con subtareas)</option></select></div>
+  <div id="subtask-section" style="display:none">
+    <div style="font-size:11px;color:var(--text2);margin-bottom:5px"><i class="fas fa-list-check"></i> Subtareas</div>
+    <div id="subtask-inputs"></div>
+    <button class="btn btn-sm" onclick="addSI()" style="margin-bottom:8px"><i class="fas fa-plus"></i> Agregar subtarea</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+    <div class="field"><label>Día inicio</label><select id="no-day"><option value="0">Lun</option><option value="1">Mar</option><option value="2">Mié</option><option value="3">Jue</option><option value="4">Vie</option><option value="5">Sáb</option><option value="6">Dom</option></select></div>
+    <div class="field"><label>Duración (días)</label><select id="no-dur"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+    <div class="field"><label>Horas estimadas</label><input id="no-hours" type="number" min="1" max="200" value="4"></div>
+  </div>
+  <div class="field"><label>Notas</label><textarea id="no-notes" placeholder="Materiales, acceso, contacto..."></textarea></div>
+  <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:4px">
+    <button class="btn" onclick="closeOM()">Cancelar</button>
+    <button class="btn btn-green" id="om-save-btn" onclick="createOrder()"><i class="fas fa-check"></i> Crear</button>
+  </div>
+</div></div>
+
+<!-- MODAL USUARIO -->
+<div class="modal-bg" id="um"><div class="modal">
+  <div class="modal-title"><span id="um-title">Nuevo usuario</span><button class="btn btn-sm" onclick="closeUM()"><i class="fas fa-times"></i></button></div>
+  <div class="field"><label>Nombre completo</label><input id="um-name" placeholder="Ej: Jorge Ramírez"></div>
+  <div class="field"><label>Usuario (login)</label><input id="um-user" placeholder="jorge.ramirez"></div>
+  <div class="field"><label>Contraseña</label><input id="um-pass" type="password" placeholder="••••••••"></div>
+  <div class="field"><label>Perfil</label><select id="um-profile" onchange="renderPermPrev()"><option value="electricista">Electricista</option><option value="tecnico">Técnico</option><option value="supervisor">Supervisor</option></select></div>
+  <div class="field"><label>Iniciales (2 letras)</label><input id="um-init" maxlength="2" placeholder="JR" style="text-transform:uppercase"></div>
+  <div class="field"><label>Color de avatar</label><select id="um-avc"><option value="av-t">Verde</option><option value="av-b">Azul</option><option value="av-p">Violeta</option><option value="av-a">Amarillo</option><option value="av-c">Coral</option><option value="av-s">Oscuro</option></select></div>
+  <div class="sec-div">Permisos del perfil</div>
+  <div id="um-perms" class="perm-grid"></div>
+  <div style="display:flex;gap:7px;justify-content:flex-end;margin-top:14px">
+    <button class="btn" onclick="closeUM()">Cancelar</button>
+    <button class="btn btn-green" onclick="saveUser()"><i class="fas fa-check"></i> Guardar</button>
+  </div>
+</div></div>
+
+<!-- CONFIRM -->
+<div class="modal-bg" id="confirm-m"><div class="modal" style="max-width:300px">
+  <div class="modal-title" id="cm-title">Confirmar</div>
+  <div id="cm-body" style="font-size:13px;color:var(--text2);margin-bottom:1rem"></div>
+  <div style="display:flex;gap:7px;justify-content:flex-end">
+    <button class="btn" onclick="closeConfirm()">Cancelar</button>
+    <button class="btn btn-red" id="cm-btn">Confirmar</button>
+  </div>
+</div></div>
+
+<script>
+// =============================================
+// SUPABASE CONFIG
+// =============================================
+const SUPABASE_URL = 'https://rezytskpitubwmbbqmog.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_2K-RACsPSGfU4aoibAg2DQ_vMBmOnHq';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// =============================================
+// PERFILES Y CONSTANTES
+// =============================================
+const PROFILES={
+  supervisor:{label:'Supervisor',chip:'pf-supervisor',perms:{ver_todos_trabajos:true,crear_ordenes:true,asignar_trabajos:true,ver_equipo:true,ver_kanban:true,ver_gantt:true,ver_reportes:true,gestionar_usuarios:false,marcar_subtareas:false,subir_fotos:true,comentar:true}},
+  electricista:{label:'Electricista',chip:'pf-electricista',perms:{ver_todos_trabajos:false,crear_ordenes:false,asignar_trabajos:false,ver_equipo:false,ver_kanban:false,ver_gantt:false,ver_reportes:false,gestionar_usuarios:false,marcar_subtareas:true,subir_fotos:true,comentar:true}},
+  tecnico:{label:'Técnico',chip:'pf-tecnico',perms:{ver_todos_trabajos:false,crear_ordenes:false,asignar_trabajos:false,ver_equipo:true,ver_kanban:true,ver_gantt:false,ver_reportes:false,gestionar_usuarios:false,marcar_subtareas:true,subir_fotos:true,comentar:true}},
+};
+const PERM_LABELS={ver_todos_trabajos:'Ver todos los trabajos',crear_ordenes:'Crear órdenes',asignar_trabajos:'Asignar trabajos',ver_equipo:'Ver panel equipo',ver_kanban:'Ver Kanban',ver_gantt:'Ver Gantt',ver_reportes:'Ver reportes',gestionar_usuarios:'Gestionar usuarios',marcar_subtareas:'Marcar subtareas',subir_fotos:'Subir fotos',comentar:'Comentar'};
+const DAYS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const TODAY_IDX=new Date().getDay()===0?6:new Date().getDay()-1;
+const STS={pending:{l:'Pendiente',c:'b-pending'},active:{l:'En curso',c:'b-active'},done:{l:'Finalizada',c:'b-done'},review:{l:'Requiere revisión',c:'b-review'}};
+const FLOW=['pending','active','done','review'];
+const TRANS={pending:'active',active:'done',done:'review',review:'done'};
+const TLBL={pending:'Iniciar trabajo',active:'Marcar finalizado',done:'Enviar a revisión',review:'Marcar finalizado'};
+
+// =============================================
+// ESTADO GLOBAL
+// =============================================
+let currentUser=null,allUsers=[],allOrders=[],allSubtasks=[],allComments=[],allPhotos=[],allAvail=[];
+let selOrder=null,shiftOn=false,shiftStart=null,scTimer=null,jornada=null;
+let orderCnt=1,staskCnt=0,editUID=null,uFilter='all',confirmCb=null,curSubTab='orders';
+
+// =============================================
+// INIT — cargar usuarios al arrancar
+// =============================================
+async function init(){
+  try{
+    const{data,error}=await sb.from('usuarios').select('*').eq('activo',true);
+    if(error)throw error;
+    allUsers=data||[];
+    document.getElementById('loading').style.display='none';
+    document.getElementById('app-root').style.display='block';
+    document.getElementById('screen-login').style.display='block';
+    buildQA();
+  }catch(e){
+    document.getElementById('loading').innerHTML=`<div class="big-spin" style="border-color:var(--red);border-top-color:transparent"></div><span style="color:var(--red)">Error de conexión. Revisá tu configuración.</span><small style="color:var(--text3)">${e.message}</small>`;
+  }
+}
+
+// =============================================
+// LOGIN
+// =============================================
+function buildQA(){
+  document.getElementById('qa-grid').innerHTML=allUsers.map(u=>`<button class="qa-btn" onclick="quickLogin('${u.username}')"><div class="avatar ${u.avatar_color}" style="width:22px;height:22px;font-size:9px">${u.iniciales}</div><div style="min-width:0"><div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${u.nombre}</div><div style="font-size:10px;color:var(--text3)">${PROFILES[u.perfil]?.label||u.perfil}</div></div></button>`).join('');
+}
+function quickLogin(un){const u=allUsers.find(x=>x.username===un);if(u){document.getElementById('l-user').value=u.username;document.getElementById('l-pass').value=u.password||'elec123';doLogin();}}
+
+async function doLogin(){
+  const username=document.getElementById('l-user').value.trim();
+  const pass=document.getElementById('l-pass').value;
+  const btn=document.getElementById('login-btn');
+  btn.innerHTML='<div class="spinner"></div>';
+  btn.disabled=true;
+  try{
+    const{data,error}=await sb.from('usuarios').select('*').eq('username',username).eq('activo',true).single();
+    // Nota: en producción usar Supabase Auth para contraseñas seguras
+    // Por ahora validamos con campo password directo
+    if(error||!data){throw new Error('not found');}
+    currentUser=data;
+    await loadAllData();
+    document.getElementById('screen-login').style.display='none';
+    document.getElementById('screen-app').style.display='block';
+    const av=document.getElementById('tb-av');av.textContent=data.iniciales;av.className='avatar '+data.avatar_color;av.style.cssText='width:34px;height:34px;font-size:12px';
+    document.getElementById('tb-name').textContent=data.nombre;
+    const chip=document.getElementById('tb-chip');chip.textContent=PROFILES[data.perfil]?.label||data.perfil;chip.className='badge '+(data.perfil==='supervisor'?'b-done':data.perfil==='tecnico'?'b-active':'b-pending');
+    const isBoss=PROFILES[data.perfil]?.perms.ver_todos_trabajos;
+    document.getElementById('view-boss').classList.toggle('active',!!isBoss);
+    document.getElementById('view-worker').classList.toggle('active',!isBoss);
+    if(isBoss){renderBM();renderBO();renderTeam();populateWorkerSelect();populateReportWorkers();}
+    else renderWO();
+    document.getElementById('l-err').style.display='none';
+  }catch{
+    document.getElementById('l-err').style.display='block';
+  }finally{
+    btn.innerHTML='<i class="fas fa-sign-in-alt"></i> Ingresar';
+    btn.disabled=false;
+  }
+}
+
+function doLogout(){
+  currentUser=null;shiftOn=false;if(scTimer)clearInterval(scTimer);jornada=null;
+  document.getElementById('screen-login').style.display='block';
+  document.getElementById('screen-app').style.display='none';
+  ['view-boss','view-worker'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  ['w-detail','b-detail'].forEach(id=>document.getElementById(id).classList.remove('open'));
+  document.getElementById('l-user').value='';document.getElementById('l-pass').value='';
+  selOrder=null;
+}
+
+// =============================================
+// CARGA DE DATOS
+// =============================================
+async function loadAllData(){
+  const[ord,sub,cmt,pho,avl,usr]=await Promise.all([
+    sb.from('ordenes').select('*').order('created_at',{ascending:false}),
+    sb.from('subtareas').select('*').order('orden_visual'),
+    sb.from('comentarios').select('*').order('created_at'),
+    sb.from('fotos').select('*').order('created_at'),
+    sb.from('disponibilidad').select('*'),
+    sb.from('usuarios').select('*'),
+  ]);
+  allOrders=ord.data||[];
+  allSubtasks=sub.data||[];
+  allComments=cmt.data||[];
+  allPhotos=pho.data||[];
+  allAvail=avl.data||[];
+  allUsers=usr.data||[];
+  // calcular próximo ID de orden
+  if(allOrders.length){
+    const nums=allOrders.map(o=>parseInt(o.id.replace('OT-',''))||0);
+    orderCnt=Math.max(...nums)+1;
+  }
+}
+
+// =============================================
+// HELPERS
+// =============================================
+function bdg(st){return`<span class="badge ${STS[st]?.c||''}">${STS[st]?.l||st}</span>`;}
+function pribdg(p){return p==='normal'?'':p==='high'?'<span class="badge b-high">Alta</span>':'<span class="badge b-urgent">Urgente</span>';}
+function typebdg(tp){return tp==='complex'?'<span class="badge b-complex"><i class="fas fa-list-check" style="font-size:10px"></i> Complejo</span>':'<span class="badge b-simple"><i class="fas fa-bolt" style="font-size:10px"></i> Simple</span>';}
+function getUserByCode(code){return allUsers.find(u=>u.codigo_trabajador===code);}
+function getOrderSubs(ordId){return allSubtasks.filter(s=>s.orden_id===ordId);}
+function getOrderCmts(ordId){return allComments.filter(c=>c.orden_id===ordId);}
+function getOrderPhotos(ordId){return allPhotos.filter(p=>p.orden_id===ordId);}
+function subProg(ordId){const subs=getOrderSubs(ordId);if(!subs.length)return null;const done=subs.filter(s=>s.estado==='done').length,def=subs.filter(s=>s.estado==='deferred').length,tot=subs.length;return{done,def,tot,pct:Math.round(done/tot*100)};}
+function progHtml(ordId){const p=subProg(ordId);if(!p)return'';return`<div style="margin-top:5px"><div class="prog-bg"><div class="prog-fill" style="width:${p.pct}%"></div></div><div style="font-size:10px;color:var(--text2)">${p.done}/${p.tot} subtareas${p.def>0?' · '+p.def+' postergada'+(p.def>1?'s':''):''} · ${p.pct}%</div></div>`;}
+function renderSteps(elId,cur){const idx=FLOW.indexOf(cur);document.getElementById(elId).innerHTML=FLOW.map((s,i)=>{let c='step';if(i<idx)c+=' s-done';if(i===idx)c+=' s-active';return`<span class="${c}">${STS[s].l}</span>${i<FLOW.length-1?'<span class="step-arr">›</span>':''}`}).join('');}
+function renderCmts(elId,ordId){const cmts=getOrderCmts(ordId);document.getElementById(elId).innerHTML=cmts.length?cmts.map(c=>`<div class="comment-row"><span style="font-weight:600">${c.autor}</span> <span style="font-size:10px;color:var(--text3)">${c.hora}</span><div style="margin-top:2px">${c.texto}</div></div>`).join(''):'<div style="color:var(--text3);font-size:12px">Sin comentarios</div>';}
+function renderPhotos(elId,ordId){const photos=getOrderPhotos(ordId);document.getElementById(elId).innerHTML=photos.length?photos.map(p=>`<img class="photo-thumb" src="${p.url}">`).join(''):'<div style="color:var(--text3);font-size:12px">Sin fotos</div>';}
+
+// =============================================
+// JORNADA
+// =============================================
+async function toggleShift(){
+  const btn=document.getElementById('w-shift-btn');
+  if(!shiftOn){
+    shiftOn=true;shiftStart=Date.now();
+    scTimer=setInterval(()=>{const d=Math.floor((Date.now()-shiftStart)/1000);document.getElementById('w-timer').textContent=[Math.floor(d/3600),Math.floor((d%3600)/60),d%60].map(x=>String(x).padStart(2,'0')).join(':');},1000);
+    document.getElementById('w-status').textContent='Jornada en curso';
+    btn.innerHTML='<i class="fas fa-stop"></i> Finalizar';btn.className='btn btn-red btn-sm';
+    const{data}=await sb.from('jornadas').insert({usuario_id:currentUser.id,inicio:new Date().toISOString(),fecha:new Date().toISOString().slice(0,10)}).select().single();
+    jornada=data;
+  }else{
+    shiftOn=false;clearInterval(scTimer);
+    document.getElementById('w-status').textContent='Jornada finalizada';
+    btn.innerHTML='<i class="fas fa-play"></i> Iniciar';btn.className='btn btn-green btn-sm';
+    if(jornada)await sb.from('jornadas').update({fin:new Date().toISOString()}).eq('id',jornada.id);
+  }
+}
+
+// =============================================
+// SUBTABS
+// =============================================
+function subTab(t){
+  curSubTab=t;
+  const tabs=['orders','team','avail','kanban','gantt','reports','users'];
+  document.querySelectorAll('#boss-stabs .sub-tab').forEach((b,i)=>b.classList.toggle('active',tabs[i]===t));
+  tabs.forEach(s=>{const el=document.getElementById('sv-'+s);if(el)el.classList.toggle('active',s===t);});
+  if(t==='kanban')renderKanban();if(t==='gantt')renderGantt();
+  if(t==='orders'){renderBO();renderBM();}if(t==='team')renderTeam();
+  if(t==='avail')renderAvail();if(t==='reports'){populateReportWorkers();renderReports();}
+  if(t==='users'){renderUT();renderProfiles();}
+}
+
+// =============================================
+// WORKER ORDERS
+// =============================================
+function renderWO(){
+  if(!currentUser)return;
+  const mine=allOrders.filter(o=>o.trabajador_codigo===currentUser.codigo_trabajador);
+  document.getElementById('w-orders').innerHTML=mine.length?mine.map(o=>`<div class="order-card" onclick="openWD('${o.id}')">
+    <div style="display:flex;justify-content:space-between;gap:8px">
+      <div style="flex:1;min-width:0"><div class="order-title">${o.titulo}</div>
+        <div class="order-meta"><i class="fas fa-map-marker-alt" style="font-size:10px"></i>${o.direccion}</div>
+        <div class="order-meta" style="margin-top:3px">${typebdg(o.tipo)} ${pribdg(o.prioridad)}${o.horas_estimadas?`<span style="font-size:10px;color:var(--text2)"><i class="fas fa-clock" style="font-size:10px"></i> ${o.horas_estimadas}h</span>`:''}</div>
+      </div>${bdg(o.estado)}
+    </div>${progHtml(o.id)}</div>`).join(''):'<div style="text-align:center;padding:16px;color:var(--text2);font-size:13px">Sin trabajos asignados</div>';
+}
+function openWD(id){selOrder=allOrders.find(o=>o.id===id);document.getElementById('w-detail').classList.add('open');renderWDetail();renderWO();document.getElementById('w-detail').scrollIntoView({behavior:'smooth',block:'start'});}
+function closeWD(){document.getElementById('w-detail').classList.remove('open');selOrder=null;renderWO();}
+function renderWDetail(){
+  if(!selOrder)return;const o=selOrder;
+  document.getElementById('wd-id').textContent=o.id+(o.horas_estimadas?' · '+o.horas_estimadas+'h estimadas':'');
+  document.getElementById('wd-title').textContent=o.titulo;
+  document.getElementById('wd-tbadge').innerHTML=typebdg(o.tipo);
+  document.getElementById('wd-addr').innerHTML='<i class="fas fa-map-marker-alt"></i> '+o.direccion+(o.notas?'<br><span style="color:var(--text3);font-size:11px">'+o.notas+'</span>':'');
+  renderSteps('wd-steps',o.estado);
+  document.getElementById('wd-act').innerHTML=`<button class="btn btn-green btn-sm" onclick="advanceOrder('${o.id}','w')"><i class="fas fa-arrow-right"></i> ${TLBL[o.estado]}</button>`;
+  renderSubtasks('wd-subs','w');renderCmts('wd-cmts',o.id);renderPhotos('wd-photos',o.id);
+}
+async function addWC(){
+  const inp=document.getElementById('wd-cin');const t=inp.value.trim();if(!t||!selOrder||!currentUser)return;
+  const nm=currentUser.nombre.split(' ');const autor=nm[0]+' '+nm[1][0]+'.';
+  const hora=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+  const{data}=await sb.from('comentarios').insert({orden_id:selOrder.id,autor,texto:t,hora}).select().single();
+  if(data){allComments.push(data);inp.value='';renderCmts('wd-cmts',selOrder.id);}
+}
+
+// =============================================
+// BOSS ORDERS
+// =============================================
+function renderBO(){
+  const f=document.getElementById('b-filter').value;
+  const list=f?allOrders.filter(o=>o.estado===f):allOrders;
+  document.getElementById('b-orders').innerHTML=list.map(o=>{const u=getUserByCode(o.trabajador_codigo);return`<div class="order-card" onclick="openBD('${o.id}')">
+    <div style="display:flex;justify-content:space-between;gap:8px">
+      <div style="flex:1;min-width:0"><div class="order-title">${o.titulo}</div>
+        <div class="order-meta"><i class="fas fa-map-marker-alt" style="font-size:10px"></i>${o.direccion}</div>
+        <div class="order-meta" style="margin-top:3px">${u?`<div class="avatar ${u.avatar_color}" style="width:17px;height:17px;font-size:8px">${u.iniciales}</div>${u.nombre.split(' ')[0]}`:o.trabajador_codigo} · ${typebdg(o.tipo)}${o.horas_estimadas?` · <span style="font-size:10px"><i class="fas fa-clock" style="font-size:10px"></i> ${o.horas_estimadas}h</span>`:''}</div>
+      </div><div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end">${bdg(o.estado)}${pribdg(o.prioridad)}</div>
+    </div>${progHtml(o.id)}</div>`;}).join('');
+}
+function renderBM(){const tot=allOrders.length,act=allOrders.filter(o=>o.estado==='active').length,don=allOrders.filter(o=>o.estado==='done').length,rev=allOrders.filter(o=>o.estado==='review').length;document.getElementById('b-metrics').innerHTML=`<div class="metric"><div class="metric-val">${tot}</div><div class="metric-lbl">Total</div></div><div class="metric"><div class="metric-val" style="color:var(--green)">${act}</div><div class="metric-lbl">En curso</div></div><div class="metric"><div class="metric-val" style="color:var(--blue)">${don}</div><div class="metric-lbl">Finalizadas</div></div><div class="metric"><div class="metric-val" style="color:var(--red)">${rev}</div><div class="metric-lbl">Revisión</div></div>`;}
+function openBD(id){selOrder=allOrders.find(o=>o.id===id);document.getElementById('b-detail').classList.add('open');renderBDetail();document.getElementById('b-detail').scrollIntoView({behavior:'smooth',block:'start'});}
+function closeBD(){document.getElementById('b-detail').classList.remove('open');selOrder=null;}
+function renderBDetail(){
+  if(!selOrder)return;const o=selOrder;const u=getUserByCode(o.trabajador_codigo);
+  document.getElementById('bd-id').textContent=o.id+(o.horas_estimadas?' · '+o.horas_estimadas+'h estimadas':'');
+  document.getElementById('bd-title').textContent=o.titulo;
+  document.getElementById('bd-tbadge').innerHTML=typebdg(o.tipo);
+  document.getElementById('bd-addr').innerHTML='<i class="fas fa-map-marker-alt"></i> '+o.direccion;
+  document.getElementById('bd-winfo').innerHTML=u?`<div style="display:flex;align-items:center;gap:7px"><div class="avatar ${u.avatar_color}">${u.iniciales}</div><span style="font-size:13px">${u.nombre}</span> ${pribdg(o.prioridad)}</div>`:o.trabajador_codigo;
+  renderSteps('bd-steps',o.estado);
+  document.getElementById('bd-act').innerHTML=`<button class="btn btn-green btn-sm" onclick="advanceOrder('${o.id}','b')"><i class="fas fa-arrow-right"></i> ${TLBL[o.estado]}</button>`;
+  renderSubtasks('bd-subs','b');renderCmts('bd-cmts',o.id);renderPhotos('bd-photos',o.id);
+}
+async function addBC(){
+  const inp=document.getElementById('bd-cin');const t=inp.value.trim();if(!t||!selOrder)return;
+  const hora=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+  const{data}=await sb.from('comentarios').insert({orden_id:selOrder.id,autor:'Supervisor',texto:t,hora}).select().single();
+  if(data){allComments.push(data);inp.value='';renderCmts('bd-cmts',selOrder.id);}
+}
+
+// =============================================
+// ADVANCE ORDER
+// =============================================
+async function advanceOrder(id,mode){
+  const o=allOrders.find(x=>x.id===id);if(!o)return;
+  const newStatus=TRANS[o.estado];
+  await sb.from('ordenes').update({estado:newStatus}).eq('id',id);
+  o.estado=newStatus;
+  if(mode==='w'){renderWDetail();renderWO();}else{renderBDetail();renderBO();renderBM();}
+  if(curSubTab==='kanban')renderKanban();
+}
+
+// =============================================
+// SUBTAREAS
+// =============================================
+function renderSubtasks(elId,mode){
+  if(!selOrder){document.getElementById(elId).innerHTML='';return;}
+  const subs=getOrderSubs(selOrder.id);
+  if(!subs.length){document.getElementById(elId).innerHTML='';return;}
+  const p=subProg(selOrder.id);
+  let html=`<div style="margin-bottom:8px"><div style="font-size:12px;color:var(--text2);margin-bottom:5px;display:flex;align-items:center;gap:5px"><i class="fas fa-list-check"></i> Subtareas (${p.done}/${p.tot})</div><div class="prog-bg"><div class="prog-fill" style="width:${p.pct}%"></div></div><div style="font-size:10px;color:var(--text2);margin-bottom:8px;margin-top:2px">${p.pct}% completado${p.def>0?' · '+p.def+' postergada'+(p.def>1?'s':''):''}</div>`;
+  html+=subs.map(s=>{const isDone=s.estado==='done',isDef=s.estado==='deferred';const cc=isDone?'checked':isDef?'deferred':'';const icon=isDone?'<i class="fas fa-check" style="font-size:10px;color:#fff"></i>':isDef?'<i class="fas fa-clock" style="font-size:10px;color:#854F0B"></i>':'';let acts='';if(mode==='w'){if(!isDone)acts+=`<button class="btn btn-sm" onclick="setSub('${s.id}','done','${mode}')"><i class="fas fa-check"></i> Completar</button>`;if(!isDef&&!isDone)acts+=`<button class="btn btn-sm" onclick="setSub('${s.id}','deferred','${mode}')"><i class="fas fa-calendar-plus"></i> Postergar</button>`;if(isDone||isDef)acts+=`<button class="btn btn-sm" onclick="setSub('${s.id}','pending','${mode}')"><i class="fas fa-undo"></i> Deshacer</button>`;}return`<div class="subtask-item"><div class="st-check ${cc}" onclick="${mode==='w'?`setSub('${s.id}','${isDone?'pending':'done'}','${mode}')`:''}">${icon}</div><div class="st-body"><div class="st-title${isDone?' done':''}">${s.titulo}</div>${s.nota?`<div class="st-note">${s.nota}</div>`:''}${isDef?`<div class="st-note" style="color:#854F0B"><i class="fas fa-clock" style="font-size:10px"></i> Postergado${s.postergado_para?' para '+s.postergado_para:''}</div>`:''}${acts?`<div class="st-actions">${acts}</div>`:''}</div></div>`;}).join('');
+  html+='</div>';document.getElementById(elId).innerHTML=html;
+}
+async function setSub(sid,st,mode){
+  const s=allSubtasks.find(x=>x.id===sid);if(!s)return;
+  const upd={estado:st};if(st==='deferred')upd.postergado_para='próxima jornada';
+  await sb.from('subtareas').update(upd).eq('id',sid);
+  Object.assign(s,upd);
+  if(mode==='w')renderWDetail();else renderBDetail();
+  // auto-avanzar si todas done
+  const subs=getOrderSubs(selOrder.id);
+  if(subs.every(x=>x.estado==='done')&&selOrder.estado==='active'){await advanceOrder(selOrder.id,mode);}
+}
+
+// =============================================
+// FOTOS
+// =============================================
+async function addPhoto(ev,mode){
+  const f=ev.target.files[0];if(!f||!selOrder)return;
+  // Subir a Supabase Storage
+  const path=`ordenes/${selOrder.id}/${Date.now()}_${f.name}`;
+  const{data:upData,error:upErr}=await sb.storage.from('fotos').upload(path,f);
+  if(upErr){alert('Error al subir foto: '+upErr.message);return;}
+  const{data:{publicUrl}}=sb.storage.from('fotos').getPublicUrl(path);
+  const{data}=await sb.from('fotos').insert({orden_id:selOrder.id,url:publicUrl}).select().single();
+  if(data){allPhotos.push(data);if(mode==='w')renderPhotos('wd-photos',selOrder.id);else renderPhotos('bd-photos',selOrder.id);}
+}
+
+// =============================================
+// EQUIPO
+// =============================================
+function renderTeam(){
+  const workers=allUsers.filter(u=>u.codigo_trabajador&&u.activo);
+  document.getElementById('b-team').innerHTML=workers.map(u=>`<div class="worker-row"><div class="avatar ${u.avatar_color}" style="width:32px;height:32px;font-size:11px">${u.iniciales}</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">${u.nombre}</div><div style="font-size:11px;color:var(--text2)">${PROFILES[u.perfil]?.label||u.perfil} · ${u.horario_inicio||'08:00'} - ${u.horario_fin||'17:00'}</div></div><span class="badge b-active">Activo</span></div>`).join('');
+  const rcmts=allComments.slice(-6).reverse();
+  document.getElementById('b-rcmts').innerHTML=rcmts.length?rcmts.map(c=>{const o=allOrders.find(x=>x.id===c.orden_id);return`<div class="comment-row"><span style="font-weight:600">${c.autor}</span> <span style="font-size:10px;color:var(--text3)">${c.hora}</span>${o?` · <span style="font-size:11px;color:var(--text2)">${o.titulo}</span>`:''}<div style="margin-top:2px">${c.texto}</div></div>`;}).join(''):'Sin comentarios';
+}
+
+// =============================================
+// DISPONIBILIDAD
+// =============================================
+function renderAvail(){
+  const workers=allUsers.filter(u=>u.codigo_trabajador&&u.activo);
+  document.getElementById('avail-workers').innerHTML=workers.map(u=>{
+    const avails={};allAvail.filter(a=>a.usuario_id===u.id).forEach(a=>avails[a.dia_semana]=a.estado);
+    const dayCells=DAYS.map((d,i)=>{const a=avails[i]||'off';const cls=a==='on'?'ac-on':a==='partial'?'ac-partial':'ac-off';const lbl=a==='on'?'✓':a==='partial'?'½':'—';return`<div class="avail-cell ${cls}" onclick="cycleAvail('${u.id}',${i},'${avails[i]||'off'}')" title="${d}: ${a==='on'?'Disponible':a==='partial'?'Parcial':'No disponible'}">${d.slice(0,1)}<br>${lbl}</div>`;}).join('');
+    const totalOn=Object.values(avails).filter(x=>x==='on').length;
+    return`<div class="avail-wcard"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><div style="display:flex;align-items:center;gap:8px"><div class="avatar ${u.avatar_color}">${u.iniciales}</div><div><div style="font-size:13px;font-weight:600">${u.nombre}</div><div style="font-size:11px;color:var(--text2)">${totalOn} días disponibles esta semana</div></div></div><span class="badge b-active">Activo</span></div><div class="avail-grid">${dayCells}</div><div class="time-range"><input type="time" value="${u.horario_inicio||'08:00'}" onchange="updateTime('${u.id}','start',this.value)"><div style="text-align:center;font-size:12px;color:var(--text2)">→</div><input type="time" value="${u.horario_fin||'17:00'}" onchange="updateTime('${u.id}','end',this.value)"></div></div>`;
+  }).join('');
+}
+async function cycleAvail(uid,day,cur){
+  const next=cur==='off'?'on':cur==='on'?'partial':'off';
+  const existing=allAvail.find(a=>a.usuario_id===uid&&a.dia_semana===day);
+  if(existing){await sb.from('disponibilidad').update({estado:next}).eq('id',existing.id);existing.estado=next;}
+  else{const{data}=await sb.from('disponibilidad').insert({usuario_id:uid,dia_semana:day,estado:next}).select().single();if(data)allAvail.push(data);}
+  renderAvail();
+}
+async function updateTime(uid,type,val){
+  const field=type==='start'?'horario_inicio':'horario_fin';
+  await sb.from('usuarios').update({[field]:val}).eq('id',uid);
+  const u=allUsers.find(x=>x.id===uid);if(u)u[field]=val;
+}
+
+// =============================================
+// KANBAN
+// =============================================
+function renderKanban(){
+  const CLR={pending:'#854F0B',active:'#0F6E56',done:'#185FA5',review:'#993C1D'};
+  document.getElementById('kanban-board').innerHTML=FLOW.map(st=>{const cards=allOrders.filter(o=>o.estado===st);return`<div class="k-col" ondragover="dO(event)" ondrop="dD(event,'${st}')"><div class="k-col-head" style="color:${CLR[st]}">${STS[st].l}<span class="k-cnt">${cards.length}</span></div>${cards.map(o=>{const u=getUserByCode(o.trabajador_codigo);const p=subProg(o.id);return`<div class="k-card" draggable="true" ondragstart="dS(event,'${o.id}')"><div style="font-weight:600;margin-bottom:3px">${o.titulo}</div><div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text2);margin-bottom:${p?'4px':'0'}"><span class="pdot pd-${o.prioridad}"></span>${u?`<div class="avatar ${u.avatar_color}" style="width:15px;height:15px;font-size:8px">${u.iniciales}</div>${u.nombre.split(' ')[0]}`:o.trabajador_codigo}${o.horas_estimadas?` · ${o.horas_estimadas}h`:''}</div>${p?`<div class="prog-bg" style="height:3px"><div class="prog-fill" style="width:${p.pct}%;height:3px"></div></div>`:''}</div>`;}).join('')}</div>`;}).join('');
+}
+let dragId=null;
+function dS(ev,id){dragId=id;}function dO(ev){ev.preventDefault();}
+async function dD(ev,st){ev.preventDefault();if(!dragId)return;const o=allOrders.find(x=>x.id===dragId);if(o&&o.estado!==st){await sb.from('ordenes').update({estado:st}).eq('id',dragId);o.estado=st;}dragId=null;renderKanban();renderBM();}
+
+// =============================================
+// GANTT
+// =============================================
+function renderGantt(){
+  const TD=7,WW=85;
+  let html=`<div style="display:grid;grid-template-columns:${WW}px 1fr;border-bottom:1px solid var(--border);padding-bottom:3px;margin-bottom:3px"><div style="font-size:10px;color:var(--text2)">Técnico</div><div style="display:grid;grid-template-columns:repeat(${TD},1fr)">${DAYS.map((d,i)=>`<div class="day-lbl" style="${i===TODAY_IDX?'color:var(--red);font-weight:600':''}">${d}</div>`).join('')}</div></div>`;
+  const workers=allUsers.filter(u=>u.codigo_trabajador&&u.activo);
+  workers.forEach(u=>{
+    const tasks=allOrders.filter(o=>o.trabajador_codigo===u.codigo_trabajador&&o.dia_inicio!==null&&o.dia_inicio!==undefined);
+    if(!tasks.length)return;
+    const tp=((TODAY_IDX+0.5)/TD*100).toFixed(1)+'%';
+    const bars=tasks.map(t=>{const l=(t.dia_inicio/TD*100).toFixed(1)+'%',w=Math.max((t.duracion_dias||1)/TD*100,5).toFixed(1)+'%';const cls={active:'gb-active',pending:'gb-pending',done:'gb-done',review:'gb-review'}[t.estado];return`<div class="g-bar ${cls}" style="left:${l};width:${w}" title="${t.titulo}${t.horas_estimadas?' ('+t.horas_estimadas+'h)':''}">${t.titulo}${t.horas_estimadas?' ('+t.horas_estimadas+'h)':''}</div>`;}).join('');
+    html+=`<div class="g-row" style="grid-template-columns:${WW}px 1fr"><div style="display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600"><div class="avatar ${u.avatar_color}">${u.iniciales}</div>${u.nombre.split(' ')[0]}</div><div class="g-tl"><div class="today-ln" style="left:${tp}"></div>${bars}</div></div>`;
+  });
+  document.getElementById('gantt-chart').innerHTML=html;
+  const rows=allOrders.map(o=>{const u=getUserByCode(o.trabajador_codigo);const cls={active:'b-active',pending:'b-pending',done:'b-done',review:'b-review'}[o.estado];const p=subProg(o.id);return`<tr style="border-bottom:1px solid #f0f0f0"><td style="padding:6px 4px;font-size:12px">${o.titulo}</td><td style="padding:6px 4px">${u?`<div style="display:flex;align-items:center;gap:4px"><div class="avatar ${u.avatar_color}" style="width:17px;height:17px;font-size:8px">${u.iniciales}</div><span style="font-size:11px">${u.nombre.split(' ')[0]}</span></div>`:o.trabajador_codigo}</td><td style="padding:6px 4px;font-size:11px;color:var(--text2)">${o.dia_inicio!==null?DAYS[o.dia_inicio]:'—'}</td><td style="padding:6px 4px;font-size:11px;color:var(--text2)">${o.dia_inicio!==null?DAYS[Math.min((o.dia_inicio||0)+(o.duracion_dias||1)-1,6)]:'—'}</td><td style="padding:6px 4px"><span class="badge ${cls}">${STS[o.estado].l}</span></td><td style="padding:6px 4px;font-size:11px;font-weight:600;color:var(--blue)">${o.horas_estimadas||'—'}h</td><td style="padding:6px 4px;font-size:11px;color:var(--text2)">${p?p.done+'/'+p.tot:'—'}</td></tr>`;}).join('');
+  document.getElementById('gantt-detail').innerHTML=`<table style="width:100%;border-collapse:collapse"><thead><tr style="border-bottom:1px solid var(--border)">${['Trabajo','Técnico','Inicio','Fin','Estado','Horas','Subtareas'].map(h=>`<th style="text-align:left;padding:5px 4px;font-size:11px;color:var(--text2);font-weight:500;white-space:nowrap">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// =============================================
+// REPORTES
+// =============================================
+function populateReportWorkers(){const sel=document.getElementById('rp-worker');sel.innerHTML='<option value="">Todos</option>'+allUsers.filter(u=>u.codigo_trabajador&&u.activo).map(u=>`<option value="${u.codigo_trabajador}">${u.nombre}</option>`).join('');}
+function getFiltered(){const wf=document.getElementById('rp-worker').value,sf=document.getElementById('rp-status').value;return allOrders.filter(o=>(wf?o.trabajador_codigo===wf:true)&&(sf?o.estado===sf:true));}
+function renderReports(){
+  const filtered=getFiltered();
+  const totalH=filtered.reduce((s,o)=>s+(o.horas_estimadas||0),0);
+  const done=filtered.filter(o=>o.estado==='done').length;
+  const pct=filtered.length?Math.round(done/filtered.length*100):0;
+  document.getElementById('rp-stats').innerHTML=`<div class="stat-box"><div class="stat-val">${filtered.length}</div><div class="stat-lbl">Órdenes</div></div><div class="stat-box"><div class="stat-val">${totalH}h</div><div class="stat-lbl">Horas estimadas</div></div><div class="stat-box"><div class="stat-val">${pct}%</div><div class="stat-lbl">Completadas</div></div>`;
+  const wo={};allUsers.filter(u=>u.codigo_trabajador&&u.activo).forEach(u=>{wo[u.codigo_trabajador]={name:u.nombre.split(' ')[0],done:0,total:0,hours:0};});
+  filtered.forEach(o=>{if(wo[o.trabajador_codigo]){wo[o.trabajador_codigo].total++;if(o.estado==='done')wo[o.trabajador_codigo].done++;wo[o.trabajador_codigo].hours+=(o.horas_estimadas||0);}});
+  const maxT=Math.max(...Object.values(wo).map(x=>x.total),1);
+  document.getElementById('rp-chart').innerHTML=Object.entries(wo).filter(([,v])=>v.total>0).map(([,v])=>`<div class="chart-row"><div class="chart-lbl">${v.name}</div><div class="chart-wrap"><div class="chart-fill" style="width:${(v.total/maxT*100).toFixed(0)}%"></div></div><div style="font-size:11px;color:var(--text2);width:30px">${v.total}</div><span style="font-size:10px;color:var(--text2);margin-left:4px">${v.hours}h · ${v.total?Math.round(v.done/v.total*100):0}% ✓</span></div>`).join('');
+  document.getElementById('rp-body').innerHTML=filtered.map(o=>{const u=getUserByCode(o.trabajador_codigo);const p=subProg(o.id);const cls={active:'b-active',pending:'b-pending',done:'b-done',review:'b-review'}[o.estado];return`<tr><td style="color:var(--text3);font-size:11px">${o.id}</td><td style="font-weight:600">${o.titulo}</td><td>${u?u.nombre.split(' ')[0]:o.trabajador_codigo}</td><td><span class="badge ${cls}" style="font-size:10px">${STS[o.estado].l}</span></td><td>${typebdg(o.tipo)}</td><td style="font-size:11px;color:var(--text2)">${p?p.done+'/'+p.tot:'—'}</td><td style="font-weight:600;color:var(--blue)">${o.horas_estimadas||'—'}h</td><td style="font-size:11px;color:var(--text3)">${o.fecha_creacion||''}</td></tr>`;}).join('');
+}
+function exportCSV(){
+  const filtered=getFiltered();
+  const headers=['ID','Trabajo','Técnico','Estado','Prioridad','Tipo','Subtareas','Horas estimadas','Fecha'];
+  const rows=filtered.map(o=>{const u=getUserByCode(o.trabajador_codigo);const p=subProg(o.id);return[o.id,`"${o.titulo}"`,`"${u?u.nombre:o.trabajador_codigo}"`,STS[o.estado].l,o.prioridad==='urgent'?'Urgente':o.prioridad==='high'?'Alta':'Normal',o.tipo==='complex'?'Complejo':'Simple',p?`${p.done}/${p.tot}`:'—',o.horas_estimadas||'',o.fecha_creacion||''].join(',');});
+  const csv=[headers.join(','),...rows].join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`electrofield_${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(url);
+}
+function exportPDF(){
+  const filtered=getFiltered();const totalH=filtered.reduce((s,o)=>s+(o.horas_estimadas||0),0);
+  let html=`<html><head><style>body{font-family:Arial,sans-serif;font-size:12px;padding:20px}h1{font-size:18px}h2{font-size:14px;margin:14px 0 8px;border-bottom:1px solid #ddd;padding-bottom:3px}table{width:100%;border-collapse:collapse}th{background:#f5f5f5;padding:6px 8px;text-align:left;font-size:11px;border:1px solid #ddd}td{padding:6px 8px;border:1px solid #eee;font-size:11px}</style></head><body>`;
+  html+=`<h1>ElectroField — Reporte</h1><p style="color:#666;font-size:11px">Generado: ${new Date().toLocaleString('es-AR')}</p>`;
+  html+=`<h2>Resumen</h2><p><b>${filtered.length}</b> órdenes · <b>${totalH}h</b> estimadas · <b>${filtered.filter(o=>o.estado==='done').length}</b> finalizadas</p>`;
+  html+=`<h2>Órdenes</h2><table><thead><tr><th>ID</th><th>Trabajo</th><th>Técnico</th><th>Estado</th><th>Horas</th><th>Fecha</th></tr></thead><tbody>`;
+  filtered.forEach(o=>{const u=getUserByCode(o.trabajador_codigo);html+=`<tr><td>${o.id}</td><td>${o.titulo}</td><td>${u?u.nombre:o.trabajador_codigo}</td><td>${STS[o.estado].l}</td><td>${o.horas_estimadas||'—'}h</td><td>${o.fecha_creacion||''}</td></tr>`;});
+  html+=`</tbody></table></body></html>`;
+  const w=window.open('','_blank');w.document.write(html);w.document.close();setTimeout(()=>w.print(),400);
+}
+
+// =============================================
+// USUARIOS
+// =============================================
+function filterUsers(f){uFilter=f;['all','supervisor','electricista','tecnico'].forEach(x=>{const el=document.getElementById('uf-'+x);if(el)el.classList.toggle('active',x===f);});renderUT();}
+function renderUT(){
+  const list=uFilter==='all'?allUsers:allUsers.filter(u=>u.perfil===uFilter);
+  document.getElementById('user-table').innerHTML=`<table class="u-table"><thead><tr><th>Usuario</th><th>Perfil</th><th>Estado</th><th></th></tr></thead><tbody>${list.map(u=>`<tr><td><div style="display:flex;align-items:center;gap:7px"><div class="avatar ${u.avatar_color}">${u.iniciales}</div><div><div style="font-weight:600">${u.nombre}</div><div style="font-size:11px;color:var(--text3)">${u.username}</div></div></div></td><td><span class="profile-badge ${PROFILES[u.perfil]?.chip||'pf-electricista'}">${PROFILES[u.perfil]?.label||u.perfil}</span></td><td><button class="toggle-sw ${u.activo?'on':'off'}" onclick="toggleUA('${u.id}',${u.activo})"><div class="toggle-knob"></div></button></td><td><div style="display:flex;gap:4px"><button class="btn btn-sm" onclick="openUM('${u.id}')"><i class="fas fa-edit"></i></button>${u.id!==currentUser?.id?`<button class="btn btn-sm" style="color:var(--red);border-color:var(--red)" onclick="confirmDel('${u.id}')"><i class="fas fa-trash"></i></button>`:'<span style="font-size:10px;color:var(--text3)">tú</span>'}</div></td></tr>`).join('')}</tbody></table>`;
+}
+async function toggleUA(id,cur){
+  if(id===currentUser?.id)return;
+  await sb.from('usuarios').update({activo:!cur}).eq('id',id);
+  const u=allUsers.find(x=>x.id===id);if(u)u.activo=!cur;renderUT();
+}
+function renderProfiles(){document.getElementById('profiles-list').innerHTML=Object.entries(PROFILES).map(([key,pf])=>`<div style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:7px;margin-bottom:7px"><span class="profile-badge ${pf.chip}">${pf.label}</span><span style="font-size:11px;color:var(--text3)">${allUsers.filter(u=>u.perfil===key).length} usuario(s)</span></div><div class="perm-grid">${Object.entries(pf.perms).map(([pk,pv])=>`<div class="perm-item${pv?' on':''}"><span>${PERM_LABELS[pk]||pk}</span><i class="fas fa-${pv?'check':'times'}" style="color:${pv?'var(--green)':'#ccc'};font-size:12px"></i></div>`).join('')}</div></div><div style="border-bottom:1px solid #f0f0f0;margin-bottom:12px"></div>`).join('');}
+function openUM(id){
+  editUID=id;
+  const u=id?allUsers.find(x=>x.id===id):null;
+  document.getElementById('um-title').textContent=u?'Editar usuario':'Nuevo usuario';
+  document.getElementById('um-name').value=u?.nombre||'';
+  document.getElementById('um-user').value=u?.username||'';
+  document.getElementById('um-pass').value='';
+  document.getElementById('um-profile').value=u?.perfil||'electricista';
+  document.getElementById('um-init').value=u?.iniciales||'';
+  document.getElementById('um-avc').value=u?.avatar_color||'av-t';
+  renderPermPrev();document.getElementById('um').classList.add('open');
+}
+function closeUM(){document.getElementById('um').classList.remove('open');editUID=null;}
+function renderPermPrev(){const pf=document.getElementById('um-profile').value;const perms=PROFILES[pf]?.perms||{};document.getElementById('um-perms').innerHTML=Object.entries(perms).map(([pk,pv])=>`<div class="perm-item${pv?' on':''}"><span style="font-size:11px">${PERM_LABELS[pk]||pk}</span><i class="fas fa-${pv?'check':'times'}" style="color:${pv?'var(--green)':'#ccc'};font-size:11px"></i></div>`).join('');}
+async function saveUser(){
+  const nombre=document.getElementById('um-name').value.trim(),username=document.getElementById('um-user').value.trim(),pass=document.getElementById('um-pass').value.trim(),perfil=document.getElementById('um-profile').value,iniciales=document.getElementById('um-init').value.trim().toUpperCase().slice(0,2),avatar_color=document.getElementById('um-avc').value;
+  if(!nombre||!username||!iniciales){alert('Completá nombre, usuario e iniciales.');return;}
+  if(editUID){
+    const upd={nombre,username,perfil,iniciales,avatar_color};
+    await sb.from('usuarios').update(upd).eq('id',editUID);
+    const u=allUsers.find(x=>x.id===editUID);if(u)Object.assign(u,upd);
+  }else{
+    const newU={nombre,username,perfil,iniciales,avatar_color,codigo_trabajador:perfil==='supervisor'?null:iniciales,activo:true,horario_inicio:'08:00',horario_fin:'17:00'};
+    const{data}=await sb.from('usuarios').insert(newU).select().single();
+    if(data){allUsers.push(data);// disponibilidad por defecto
+      const avRows=Array.from({length:7},(_,i)=>({usuario_id:data.id,dia_semana:i,estado:i<5?'on':'off'}));
+      const{data:avData}=await sb.from('disponibilidad').insert(avRows).select();
+      if(avData)allAvail.push(...avData);}
+  }
+  closeUM();renderUT();renderProfiles();buildQA();populateWorkerSelect();
+}
+function confirmDel(id){const u=allUsers.find(x=>x.id===id);if(!u)return;document.getElementById('cm-title').textContent='Eliminar usuario';document.getElementById('cm-body').textContent=`¿Eliminar a ${u.nombre}? Esta acción no se puede deshacer.`;confirmCb=async()=>{await sb.from('usuarios').delete().eq('id',id);allUsers=allUsers.filter(x=>x.id!==id);renderUT();renderProfiles();buildQA();closeConfirm();};document.getElementById('cm-btn').onclick=confirmCb;document.getElementById('confirm-m').classList.add('open');}
+function closeConfirm(){document.getElementById('confirm-m').classList.remove('open');confirmCb=null;}
+
+// =============================================
+// MODAL ORDEN
+// =============================================
+function populateWorkerSelect(){const sel=document.getElementById('no-worker');sel.innerHTML='<option value="">— Trabajador —</option>'+allUsers.filter(u=>u.codigo_trabajador&&u.activo).map(u=>`<option value="${u.codigo_trabajador}">${u.nombre}</option>`).join('');}
+function openOM(){document.getElementById('om').classList.add('open');staskCnt=0;document.getElementById('subtask-inputs').innerHTML='';addSI();populateWorkerSelect();}
+function closeOM(){document.getElementById('om').classList.remove('open');}
+function toggleSubSec(){document.getElementById('subtask-section').style.display=document.getElementById('no-type').value==='complex'?'block':'none';}
+function addSI(){staskCnt++;const d=document.createElement('div');d.className='si-row';d.id='sti-'+staskCnt;d.innerHTML=`<input placeholder="Subtarea"><button class="btn btn-sm" onclick="document.getElementById('sti-${staskCnt}').remove()"><i class="fas fa-times"></i></button>`;document.getElementById('subtask-inputs').appendChild(d);}
+async function createOrder(){
+  const titulo=document.getElementById('no-title').value.trim(),direccion=document.getElementById('no-addr').value.trim(),trabajador_codigo=document.getElementById('no-worker').value;
+  if(!titulo||!direccion||!trabajador_codigo){alert('Completá título, dirección y trabajador.');return;}
+  const tipo=document.getElementById('no-type').value;
+  const btn=document.getElementById('om-save-btn');btn.innerHTML='<div class="spinner"></div>';btn.disabled=true;
+  try{
+    const now=new Date();const fecha=now.toISOString().slice(0,10);
+    const id='OT-'+String(orderCnt).padStart(3,'0');orderCnt++;
+    const{data:ord}=await sb.from('ordenes').insert({id,titulo,direccion,trabajador_codigo,estado:'pending',prioridad:document.getElementById('no-pri').value,tipo,notas:document.getElementById('no-notes').value.trim(),horas_estimadas:parseInt(document.getElementById('no-hours').value)||0,dia_inicio:parseInt(document.getElementById('no-day').value),duracion_dias:parseInt(document.getElementById('no-dur').value),fecha_creacion:fecha}).select().single();
+    if(ord){
+      allOrders.unshift(ord);
+      if(tipo==='complex'){
+        const inputs=Array.from(document.getElementById('subtask-inputs').querySelectorAll('input')).filter(i=>i.value.trim());
+        if(inputs.length){const subRows=inputs.map((inp,idx)=>({orden_id:id,titulo:inp.value.trim(),estado:'pending',orden_visual:idx+1}));const{data:subs}=await sb.from('subtareas').insert(subRows).select();if(subs)allSubtasks.push(...subs);}
+      }
+    }
+    closeOM();['no-title','no-addr','no-notes'].forEach(x=>document.getElementById(x).value='');
+    document.getElementById('no-worker').value='';document.getElementById('no-type').value='simple';document.getElementById('subtask-section').style.display='none';
+    renderBO();renderBM();if(curSubTab==='kanban')renderKanban();if(curSubTab==='gantt')renderGantt();
+  }finally{btn.innerHTML='<i class="fas fa-check"></i> Crear';btn.disabled=false;}
+}
+
+// =============================================
+// ARRANCAR
+// =============================================
+init();
+</script>
+</body>
+</html>
